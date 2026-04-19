@@ -1,5 +1,5 @@
+// Basemaps
 
-//Basemaps
 var osm = L.tileLayer(
 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
 {
@@ -29,48 +29,67 @@ var layerControl = L.control.layers(baseMaps, null, { collapsed: true }).addTo(m
 
 
 
-// trail colors
+/* =========================
+   Trail Symbology
+========================= */
 
 function getTrailColor(name) {
 
 switch(name) {
 
-case "Park Dirt Road":
-return "black";
+case "Park Dirt Road": return "black";
+case "Silver Trail": return "gray";
+case "Climbers Trail": return "red";
+case "Climbers Trail 2": return "pink";
+case "Orange Forest Trail": return "orange";
+case "Blue Trail": return "blue";
+case "Green Forest Trail": return "green";
 
-case "Silver Trail":
-return "gray";
-
-case "Climbers Trail":
-return "red";
-
-case "Climbers Trail 2":
-return "pink";
-
-case "Orange Forest Trail":
-return "orange";
-
-case "Blue Trail":
-return "blue";
-
-case "Green Forest Trail":
-return "green";
-
-default:
-return "black";
+default: return "black";
 
 }
 
 }
 
 
-// Load Trails
+
+/* =========================
+   Points Symbology
+========================= */
+
+function getPointColor(type) {
+
+switch(type) {
+
+case "Pavillion": return "brown";
+case "Bathhouse": return "blue";
+case "Playground": return "orange";
+case "Camp Store": return "purple";
+case "Observation Deck": return "green";
+case "Picnic Area": return "gold";
+case "Camping Area": return "darkgreen";
+case "Parking Area": return "black";
+case "RV Campsite": return "gray";
+
+default: return "red";
+
+}
+
+}
+
+
+
+/* =========================
+   Load Trails Layer
+========================= */
+
+var trailsLayer;
 
 fetch("data/CRVtrails.geojson")
 .then(response => response.json())
 .then(data => {
 
-var trailsLayer = L.geoJSON(data, {
+trailsLayer = L.geoJSON(data, {
 
 style: function(feature) {
 
@@ -91,18 +110,73 @@ layer.bindPopup(
 
 }).addTo(map);
 
-
-// center map on trails
+// Center map on trails
 
 map.fitBounds(trailsLayer.getBounds());
 
 })
+
 .catch(function(error){
-console.log("GeoJSON error:", error);
+console.log("Trail GeoJSON error:", error);
 });
 
 
-// Show user location WITHOUT recentering map
+
+/* =========================
+   Load Points Layer
+========================= */
+
+var pointsLayer;
+
+fetch("data/CRVpoints.geojson")
+.then(response => response.json())
+.then(data => {
+
+pointsLayer = L.geoJSON(data, {
+
+pointToLayer: function(feature, latlng) {
+
+return L.circleMarker(latlng, {
+
+radius: 8,
+fillColor: getPointColor(feature.properties.Type),
+color: "white",
+weight: 1.5,
+fillOpacity: 1,
+riseOnHover: true
+
+});
+
+},
+
+onEachFeature: function(feature, layer) {
+
+var popupContent =
+"<b>" + feature.properties.Type + "</b>";
+
+if (feature.properties.Notes) {
+
+popupContent += "<br>" + feature.properties.Notes;
+
+}
+
+layer.bindPopup(popupContent);
+
+}
+
+}).addTo(map);
+
+})
+
+.catch(function(error){
+console.log("Points GeoJSON error:", error);
+});
+
+
+
+/* =========================
+   User Location Marker
+========================= */
 
 map.locate({setView:false});
 
@@ -114,8 +188,13 @@ radius: 6
 .addTo(map)
 .bindPopup("You are here");
 
-
 });
+
+
+
+/* =========================
+   Legend
+========================= */
 
 var legend = L.control({position: "topright"});
 
@@ -124,6 +203,7 @@ legend.onAdd = function(map) {
 var div = L.DomUtil.create("div", "legend");
 
 var trails = [
+
 "Park Dirt Road",
 "Silver Trail",
 "Climbers Trail",
@@ -131,6 +211,7 @@ var trails = [
 "Orange Forest Trail",
 "Blue Trail",
 "Green Forest Trail"
+
 ];
 
 div.innerHTML += "<h4>Trail Legend</h4>";
@@ -142,6 +223,20 @@ div.innerHTML +=
 trail + '<br>';
 
 });
+
+
+div.innerHTML += "<hr><b>Park Amenities</b><br>";
+
+div.innerHTML +=
+'<i style="background:brown"></i> Pavillion<br>' +
+'<i style="background:blue"></i> Bathhouse<br>' +
+'<i style="background:orange"></i> Playground<br>' +
+'<i style="background:purple"></i> Camp Store<br>' +
+'<i style="background:green"></i> Observation Deck<br>' +
+'<i style="background:gold"></i> Picnic Area<br>' +
+'<i style="background:darkgreen"></i> Camping Area<br>' +
+'<i style="background:black"></i> Parking Area<br>' +
+'<i style="background:gray"></i> RV Campsite<br>';
 
 return div;
 
